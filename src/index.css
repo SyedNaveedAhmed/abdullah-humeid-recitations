@@ -1,0 +1,348 @@
+@import "tailwindcss";
+
+:root,
+[data-theme="dark"] {
+  --bg-page: #090c0b;
+  --bg-surface: #0f1513;
+  --bg-card: #131b18;
+  --bg-card-hover: #18231f;
+  --bg-elevated: #1b2722;
+  --bg-glass: rgba(11, 16, 14, 0.8);
+  --bg-input: #0c1210;
+
+  --border-subtle: rgba(201, 164, 92, 0.14);
+  --border-strong: rgba(201, 164, 92, 0.34);
+  --border-hairline: rgba(242, 239, 233, 0.08);
+
+  --text-primary: #f2efe9;
+  --text-secondary: #b9c3bd;
+  --text-muted: #7f8d86;
+  --text-inverse: #090c0b;
+
+  --emerald: #0f5240;
+  --emerald-deep: #083328;
+  --emerald-bright: #1b7f63;
+  --emerald-soft: rgba(20, 107, 83, 0.22);
+
+  --gold: #c9a45c;
+  --gold-bright: #e5c887;
+  --gold-soft: rgba(201, 164, 92, 0.15);
+
+  --shadow-card: 0 18px 45px -20px rgba(0, 0, 0, 0.72);
+  --shadow-glow: 0 0 40px -12px rgba(27, 127, 99, 0.45);
+  --shadow-gold: 0 0 32px -12px rgba(201, 164, 92, 0.35);
+  --shadow-player: 0 -10px 40px rgba(0, 0, 0, 0.55);
+
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  --bg-page: #f5f1e8;
+  --bg-surface: #ece6d9;
+  --bg-card: #fcfaf5;
+  --bg-card-hover: #f7f3ea;
+  --bg-elevated: #ffffff;
+  --bg-glass: rgba(245, 241, 232, 0.86);
+  --bg-input: #f2ece0;
+
+  --border-subtle: rgba(154, 120, 48, 0.2);
+  --border-strong: rgba(154, 120, 48, 0.42);
+  --border-hairline: rgba(19, 34, 28, 0.09);
+
+  --text-primary: #14221c;
+  --text-secondary: #3e5249;
+  --text-muted: #667870;
+  --text-inverse: #f5f1e8;
+
+  --emerald: #0b4a3a;
+  --emerald-deep: #073327;
+  --emerald-bright: #126b54;
+  --emerald-soft: rgba(11, 74, 58, 0.1);
+
+  --gold: #9e7828;
+  --gold-bright: #c2953d;
+  --gold-soft: rgba(158, 120, 40, 0.12);
+
+  --shadow-card: 0 14px 36px -18px rgba(15, 36, 28, 0.16);
+  --shadow-glow: 0 0 36px -12px rgba(11, 74, 58, 0.25);
+  --shadow-gold: 0 0 28px -12px rgba(158, 120, 40, 0.22);
+  --shadow-player: 0 -10px 34px rgba(15, 36, 28, 0.12);
+
+  color-scheme: light;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background-color: var(--bg-page);
+    color: var(--text-primary);
+  }
+
+  body {
+    background-color: var(--bg-page);
+    color: var(--text-primary);
+    min-height: 100vh;
+    overflow-x: hidden;
+    transition: background-color 0.4s ease, color 0.4s ease;
+    background-image:
+      radial-gradient(ellipse 70% 45% at 50% -8%, var(--emerald-soft), transparent 70%),
+      radial-gradient(ellipse 40% 30% at 92% 18%, var(--gold-soft), transparent 72%);
+    background-attachment: fixed;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    transition:
+      background-color 0.25s ease,
+      border-color 0.25s ease,
+      color 0.25s ease,
+      transform 0.25s ease,
+      box-shadow 0.25s ease,
+      opacity 0.25s ease;
+  }
+}
+
+.font-arabic {
+  font-family: 'Amiri', 'Traditional Arabic', serif;
+  line-height: 1.5;
+}
+
+.font-display {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+}
+
+/* Subtle Islamic geometric lattice overlay */
+.pattern-lattice {
+  background-image: url("data:image/svg+xml,%3Csvg width='72' height='72' viewBox='0 0 72 72' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23c9a45c' stroke-opacity='0.075' stroke-width='0.9'%3E%3Cpath d='M36 0l10.5 25.5L72 36 46.5 46.5 36 72 25.5 46.5 0 36l25.5-10.5z'/%3E%3Ccircle cx='36' cy='36' r='11'/%3E%3Cpath d='M0 0l12 12M72 0L60 12M0 72l12-12M72 72L60 60'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 72px 72px;
+}
+
+[data-theme="light"] .pattern-lattice {
+  background-image: url("data:image/svg+xml,%3Csvg width='72' height='72' viewBox='0 0 72 72' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%239e7828' stroke-opacity='0.09' stroke-width='0.9'%3E%3Cpath d='M36 0l10.5 25.5L72 36 46.5 46.5 36 72 25.5 46.5 0 36l25.5-10.5z'/%3E%3Ccircle cx='36' cy='36' r='11'/%3E%3Cpath d='M0 0l12 12M72 0L60 12M0 72l12-12M72 72L60 60'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* Gold shimmer text highlight */
+.text-gold-gradient {
+  background: linear-gradient(125deg, #f3dfb0 0%, #c9a45c 45%, #e8cb8a 75%, #b58d42 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+[data-theme="light"] .text-gold-gradient {
+  background: linear-gradient(125deg, #8b671e 0%, #b78d35 45%, #7b5a19 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Force light gold gradient on dark hero/mosque cards regardless of theme */
+.text-hero-gold {
+  background: linear-gradient(125deg, #f7e6bd 0%, #d4ae62 42%, #f0d79a 72%, #c49b4a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(201, 164, 92, 0.25);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(201, 164, 92, 0.45);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Range sliders (seek bar & volume) */
+input[type='range'].serene-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+  outline: none;
+}
+
+input[type='range'].serene-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: #e5c887;
+  border: 2px solid #0b4a3a;
+  box-shadow: 0 0 10px rgba(229, 200, 135, 0.65);
+  transition: transform 0.18s ease;
+}
+
+input[type='range'].serene-slider:hover::-webkit-slider-thumb {
+  transform: scale(1.25);
+}
+
+input[type='range'].serene-slider::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: #e5c887;
+  border: 2px solid #0b4a3a;
+  box-shadow: 0 0 10px rgba(229, 200, 135, 0.65);
+}
+
+/* Animations */
+@keyframes eqPulse1 {
+  0%, 100% { height: 28%; }
+  50% { height: 100%; }
+}
+@keyframes eqPulse2 {
+  0%, 100% { height: 95%; }
+  45% { height: 32%; }
+}
+@keyframes eqPulse3 {
+  0%, 100% { height: 42%; }
+  55% { height: 88%; }
+}
+
+.eq-bar-1 { animation: eqPulse1 0.9s ease-in-out infinite; }
+.eq-bar-2 { animation: eqPulse2 0.75s ease-in-out infinite; }
+.eq-bar-3 { animation: eqPulse3 1.05s ease-in-out infinite; }
+
+@keyframes gentleFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: gentleFadeUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes ambientDrift {
+  0%, 100% {
+    transform: scale(1.04) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.1) translate3d(-1.5%, -1%, 0);
+  }
+}
+
+.animate-ambient-drift {
+  animation: ambientDrift 28s ease-in-out infinite;
+}
+
+@keyframes slowSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.animate-slow-spin {
+  animation: slowSpin 90s linear infinite;
+}
+
+@keyframes softGlowPulse {
+  0%, 100% { opacity: 0.45; transform: scale(1); }
+  50% { opacity: 0.8; transform: scale(1.06); }
+}
+
+.animate-soft-glow {
+  animation: softGlowPulse 6s ease-in-out infinite;
+}
+
+@keyframes floatParticle {
+  0% {
+    transform: translateY(0) translateX(0);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.7;
+  }
+  80% {
+    opacity: 0.4;
+  }
+  100% {
+    transform: translateY(-90px) translateX(18px);
+    opacity: 0;
+  }
+}
+
+.animate-particle {
+  animation: floatParticle linear infinite;
+}
+
+@keyframes playerSlideUp {
+  from {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.animate-player-in {
+  animation: playerSlideUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Smooth glass card helper */
+.surface-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-card);
+}
+
+.surface-card:hover {
+  border-color: var(--border-strong);
+}
+
+/* Featured horizontal track showing max 4 cards at desktop */
+.featured-track {
+  display: grid;
+  grid-auto-flow: column;
+  gap: 1.25rem;
+  grid-auto-columns: calc(85% - 0.5rem);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-left: 0.25rem;
+  padding-bottom: 0.75rem;
+}
+
+@media (min-width: 640px) {
+  .featured-track {
+    grid-auto-columns: calc((100% - 1.25rem) / 2);
+  }
+}
+
+@media (min-width: 1024px) {
+  .featured-track {
+    grid-auto-columns: calc((100% - 3.75rem) / 4);
+  }
+}
