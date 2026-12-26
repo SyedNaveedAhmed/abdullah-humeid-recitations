@@ -461,6 +461,23 @@ export const BookOpenIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' }) => 
   </svg>
 );
 
+export const InfoIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.8"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    aria-hidden="true"
+  >
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 11v5" />
+    <circle cx="12" cy="7.5" r="0.7" fill="currentColor" stroke="none" />
+  </svg>
+);
+
 export const EqualizerBars: React.FC<{ active?: boolean; className?: string }> = ({
   active = true,
   className = '',

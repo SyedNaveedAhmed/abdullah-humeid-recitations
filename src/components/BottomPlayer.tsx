@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { formatTime } from '../utils/format';
 import {
@@ -7,6 +7,7 @@ import {
   EqualizerBars,
   HeadphonesIcon,
   HeartIcon,
+  InfoIcon,
   MosqueEmblemIcon,
   NextIcon,
   PauseIcon,
@@ -22,6 +23,8 @@ import {
 } from './Icons';
 
 const SPEEDS = [0.75, 1, 1.25, 1.5];
+const BG_PLAYBACK_NOTICE =
+  'Background playback may not be supported when listening through YouTube on mobile browsers. For uninterrupted playback, keep your browser open. We hope to improve the listening experience in future updates.';
 
 export const BottomPlayer: React.FC = () => {
   const {
@@ -60,6 +63,38 @@ export const BottomPlayer: React.FC = () => {
     setQueueOpen,
     attachLocalAudio,
   } = useApp();
+
+  const [showBgInfo, setShowBgInfo] = useState(false);
+  const bgInfoRef = useRef<HTMLDivElement | null>(null);
+  const desktopInfoBtnRef = useRef<HTMLButtonElement | null>(null);
+  const mobileInfoBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    if (!showBgInfo) return;
+    const onPointerDown = (e: MouseEvent | TouchEvent) => {
+      const target = e.target as Node | null;
+      if (
+        !target ||
+        bgInfoRef.current?.contains(target) ||
+        desktopInfoBtnRef.current?.contains(target) ||
+        mobileInfoBtnRef.current?.contains(target)
+      ) {
+        return;
+      }
+      setShowBgInfo(false);
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowBgInfo(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('touchstart', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('touchstart', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [showBgInfo]);
 
   if (!isPlayerVisible || !currentSurah) return null;
 
@@ -427,6 +462,23 @@ export const BottomPlayer: React.FC = () => {
             </div>
 
             <button
+              ref={desktopInfoBtnRef}
+              type="button"
+              onClick={() => setShowBgInfo((prev) => !prev)}
+              aria-label="Background playback info"
+              aria-expanded={showBgInfo}
+              title="Background playback note"
+              className="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer border"
+              style={{
+                borderColor: showBgInfo ? 'var(--gold)' : 'transparent',
+                backgroundColor: showBgInfo ? 'var(--gold-soft)' : 'transparent',
+                color: showBgInfo ? 'var(--gold-bright)' : 'var(--text-muted)',
+              }}
+            >
+              <InfoIcon className="w-4 h-4" />
+            </button>
+
+            <button
               type="button"
               onClick={closePlayer}
               aria-label="Close player"
@@ -439,7 +491,22 @@ export const BottomPlayer: React.FC = () => {
           </div>
 
           {/* Mobile compact controls */}
-          <div className="flex md:hidden items-center gap-1.5 shrink-0">
+          <div className="flex md:hidden items-center gap-1 shrink-0">
+            <button
+              ref={mobileInfoBtnRef}
+              type="button"
+              onClick={() => setShowBgInfo((prev) => !prev)}
+              aria-label="Background playback info"
+              aria-expanded={showBgInfo}
+              className="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer border"
+              style={{
+                borderColor: showBgInfo ? 'var(--gold)' : 'transparent',
+                backgroundColor: showBgInfo ? 'var(--gold-soft)' : 'transparent',
+                color: showBgInfo ? 'var(--gold-bright)' : 'var(--text-muted)',
+              }}
+            >
+              <InfoIcon className="w-4 h-4" />
+            </button>
             <button
               type="button"
               onClick={() => setPlayerMode('video')}
@@ -473,6 +540,45 @@ export const BottomPlayer: React.FC = () => {
           </div>
         </div>
       </aside>
+
+      {/* Compact, non-intrusive background playback info tooltip/popover */}
+      {showBgInfo && (
+        <div
+          ref={bgInfoRef}
+          role="tooltip"
+          aria-live="polite"
+          className="fixed bottom-[86px] md:bottom-[98px] right-3 sm:right-6 lg:right-8 z-[55] w-[min(calc(100vw-24px),340px)] rounded-2xl border p-4 backdrop-blur-2xl animate-fade-up"
+          style={{
+            backgroundColor: 'rgba(11, 18, 15, 0.96)',
+            borderColor: 'rgba(201, 164, 92, 0.42)',
+            boxShadow: '0 16px 40px -10px rgba(0, 0, 0, 0.7), 0 0 24px -10px rgba(20, 107, 83, 0.45)',
+          }}
+        >
+          <div className="flex items-start gap-2.5">
+            <span
+              className="w-6 h-6 rounded-full flex items-center justify-center shrink-0 mt-0.5 border"
+              style={{
+                backgroundColor: 'rgba(20, 107, 83, 0.28)',
+                borderColor: 'rgba(201, 164, 92, 0.35)',
+                color: '#e5c887',
+              }}
+            >
+              <InfoIcon className="w-3.5 h-3.5" />
+            </span>
+            <p className="text-xs leading-relaxed text-[#e9e4da]/95 flex-1">
+              {BG_PLAYBACK_NOTICE}
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowBgInfo(false)}
+              aria-label="Dismiss notice"
+              className="p-0.5 rounded-full text-[#93a39b] hover:text-[#f2efe9] cursor-pointer shrink-0"
+            >
+              <CloseIcon className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Mobile Expanded Full-Screen Player Sheet */}
       {isMobilePlayerExpanded && (
