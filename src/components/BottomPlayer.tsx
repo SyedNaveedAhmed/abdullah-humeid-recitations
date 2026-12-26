@@ -37,8 +37,9 @@ export const BottomPlayer: React.FC = () => {
     playerMode,
     isPlayerVisible,
     isMobilePlayerExpanded,
+    playbackSource,
+    isBuffering,
     isPreviewMode,
-    isYouTubeMode,
     localAudioMap,
     togglePlay,
     seek,
@@ -165,21 +166,45 @@ export const BottomPlayer: React.FC = () => {
                     {currentSurah.recitedAyahRange}
                   </span>
                 )}
-                {isYouTubeMode ? (
+                {playbackSource === 'local' ? (
                   <span
-                    className="hidden lg:inline-flex items-center px-1.5 py-[1px] rounded text-[10px] border"
+                    className="hidden sm:inline-flex items-center px-1.5 py-[1px] rounded text-[10px] border shrink-0"
                     style={{
                       borderColor: 'var(--border-strong)',
                       color: '#f3dfb0',
                       backgroundColor: 'var(--emerald)',
                     }}
-                    title="Streaming live audio via YouTube"
+                    title="Playing user-uploaded local audio via HTML5 Audio with lock-screen controls (works while minimized/locked; stops if browser is swiped away)."
+                  >
+                    Local Audio
+                  </span>
+                ) : playbackSource === 'audio' ? (
+                  <span
+                    className="hidden sm:inline-flex items-center px-1.5 py-[1px] rounded text-[10px] border shrink-0"
+                    style={{
+                      borderColor: 'var(--border-strong)',
+                      color: '#f3dfb0',
+                      backgroundColor: 'var(--emerald)',
+                    }}
+                    title="Streaming authorized direct audio via HTML5 Audio with lock-screen controls (works while minimized/locked; stops if browser is swiped away)."
+                  >
+                    Direct Audio
+                  </span>
+                ) : playbackSource === 'youtube' ? (
+                  <span
+                    className="hidden sm:inline-flex items-center px-1.5 py-[1px] rounded text-[10px] border shrink-0"
+                    style={{
+                      borderColor: 'var(--border-subtle)',
+                      color: 'var(--text-secondary)',
+                      backgroundColor: 'var(--bg-surface)',
+                    }}
+                    title="Streaming via YouTube IFrame API. Mobile browsers typically pause YouTube when minimized or locked."
                   >
                     YouTube
                   </span>
                 ) : isPreviewMode ? (
                   <span
-                    className="hidden lg:inline-flex items-center px-1.5 py-[1px] rounded text-[10px] border"
+                    className="hidden lg:inline-flex items-center px-1.5 py-[1px] rounded text-[10px] border shrink-0"
                     style={{
                       borderColor: 'var(--border-subtle)',
                       color: 'var(--gold)',
@@ -189,14 +214,12 @@ export const BottomPlayer: React.FC = () => {
                   >
                     Preview
                   </span>
-                ) : hasLocalFile ? (
-                  <span
-                    className="hidden lg:inline-flex items-center px-1.5 py-[1px] rounded text-[10px]"
-                    style={{ backgroundColor: 'var(--emerald)', color: '#e5c887' }}
-                  >
-                    Local MP3
-                  </span>
                 ) : null}
+                {isBuffering && isPlaying && (
+                  <span className="hidden lg:inline text-[10px]" style={{ color: 'var(--gold)' }}>
+                    Loading…
+                  </span>
+                )}
               </div>
             </button>
 
@@ -514,10 +537,25 @@ export const BottomPlayer: React.FC = () => {
                 Partial recitation • {currentSurah.recitedAyahRange}
               </span>
             )}
-            {isPreviewMode && (
-              <span className="mt-3 text-[11px] px-3 py-1 rounded-full border border-[#e5c887]/30 bg-[#e5c887]/10 text-[#e5c887]">
-                Preview mode — attach MP3 in Surahs list
+            {playbackSource === 'local' ? (
+              <span className="mt-3 text-[11px] px-3 py-1 rounded-full border border-[#e5c887]/40 bg-[#0f5240]/60 text-[#f3dfb0]">
+                Local Audio • Lock-screen controls active
               </span>
+            ) : playbackSource === 'audio' ? (
+              <span className="mt-3 text-[11px] px-3 py-1 rounded-full border border-[#e5c887]/40 bg-[#0f5240]/60 text-[#f3dfb0]">
+                Direct Audio • Lock-screen controls active
+              </span>
+            ) : playbackSource === 'youtube' ? (
+              <span className="mt-3 text-[11px] px-3 py-1 rounded-full border border-white/20 bg-white/5 text-[#cfd9d4] max-w-xs">
+                YouTube mode — mobile browsers may pause when locked or minimized
+              </span>
+            ) : (
+              <span className="mt-3 text-[11px] px-3 py-1 rounded-full border border-[#e5c887]/30 bg-[#e5c887]/10 text-[#e5c887]">
+                Preview mode — attach local audio in Surahs list
+              </span>
+            )}
+            {isBuffering && isPlaying && (
+              <span className="mt-1.5 text-[11px] text-[#e5c887]">Buffering…</span>
             )}
           </div>
 

@@ -12,12 +12,19 @@ import { FEATURED_SURAHS, SURAHS, getSurahByNumber } from '../data/surahs';
 import type {
   ListeningProgress,
   NavPage,
+  PlaybackSource,
   PlayerMode,
   Playlist,
   RepeatMode,
   Surah,
   ThemeMode,
 } from '../types';
+import {
+  registerMediaSessionHandlers,
+  updateMediaSessionMetadata,
+  updateMediaSessionPlaybackState,
+  updateMediaSessionPositionState,
+} from '../utils/mediaSession';
 import {
   extractYouTubeVideoId,
   loadYouTubeIframeAPI,
@@ -85,8 +92,11 @@ interface AppContextValue {
   playerMode: PlayerMode;
   isPlayerVisible: boolean;
   isMobilePlayerExpanded: boolean;
+  playbackSource: PlaybackSource;
+  isBuffering: boolean;
   isPreviewMode: boolean;
   isYouTubeMode: boolean;
+  isDirectAudioMode: boolean;
   activeYouTubeId: string | null;
   queue: number[];
   localAudioMap: Record<number, LocalAudioEntry>;
@@ -199,6 +209,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [isMobilePlayerExpanded, setIsMobilePlayerExpanded] = useState(false);
   const [queue, setQueue] = useState<number[]>(DEFAULT_QUEUE);
   const [localAudioMap, setLocalAudioMap] = useState<Record<number, LocalAudioEntry>>({});
+  const [failedAudioSurahs, setFailedAudioSurahs] = useState<Record<number, boolean>>({});
+  const [isBuffering, setIsBuffering] = useState(false);
 
   // UI Overlays
   const [quickPickerOpen, setQuickPickerOpen] = useState(false);
@@ -225,7 +237,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const isMutedRef = useRef<boolean>(isMuted);
   const playbackRateRef = useRef<number>(playbackRate);
   const isYouTubeModeRef = useRef<boolean>(false);
+  const playbackSourceRef = useRef<PlaybackSource>('preview');
+  const lastMediaSessionPosUpdateRef = useRef<number>(0);
+  const programmaticAudioPauseRef = useRef<boolean>(false);
+  const pendingAudioSeekRef = useRef<number | null>(null);
   const handleEndedRef = useRef<() => void>(() => {});
+  const mediaHandlersRef = useRef<{
+    play: () => void;
+    pause: () => void;
+    prev: () => void;
+    next: () => void;
+    seekTo: (s: number) => void;
+    seekBy: (d: number) => void;
+    stop: () => void;
+  }>({
+    play: () => {},
+    pause: () => {},
+    prev: () => {},
+    next: () => {},
+    seekTo: () => {},
+    seekBy: () => {},
+    stop: () => {},
+  });
 
   const currentSurah = useMemo(
     () => (currentSurahNumber !== null ? getSurahByNumber(currentSurahNumber) ?? null : null),
@@ -248,18 +281,45 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     isPlayingRef.current = isPlaying;
   }, [isPlaying]);
 
-  const activeAudioUrl = useMemo(() => {
-    if (!currentSurah) return null;
-    return localAudioMap[currentSurah.number]?.url ?? currentSurah.audioUrl ?? null;
-  }, [currentSurah, localAudioMap]);
+  const localAudioUrl = currentSurah ? localAudioMap[currentSurah.number]?.url ?? null : null;
+  const authorizedAudioUrl =
+    currentSurah && currentSurah.audioUrl && !failedAudioSurahs[currentSurah.number]
+      ? currentSurah.audioUrl
+      : null;
+  const surahYouTubeId = currentSurah ? extractYouTubeVideoId(currentSurah.videoUrl) : null;
 
-  const activeYouTubeId = useMemo(() => {
-    if (!currentSurah || activeAudioUrl) return null;
-    return extractYouTubeVideoId(currentSurah.videoUrl);
-  }, [currentSurah, activeAudioUrl]);
+  /**
+   * Single-active-engine coordinator:
+   * - Video mode prefers YouTube video when available, else falls back to audio/preview.
+   * - Audio mode prefers local uploaded audio -> authorized direct audio -> YouTube -> preview.
+   * Strictly ensures only one playback engine is active at any time.
+   */
+  const playbackSource: PlaybackSource = useMemo(() => {
+    if (!currentSurah) return 'preview';
+    if (playerMode === 'video') {
+      if (surahYouTubeId) return 'youtube';
+      if (localAudioUrl) return 'local';
+      if (authorizedAudioUrl) return 'audio';
+      return 'preview';
+    }
+    if (localAudioUrl) return 'local';
+    if (authorizedAudioUrl) return 'audio';
+    if (surahYouTubeId) return 'youtube';
+    return 'preview';
+  }, [currentSurah, playerMode, localAudioUrl, authorizedAudioUrl, surahYouTubeId]);
 
-  const isYouTubeMode = Boolean(activeYouTubeId);
-  const isPreviewMode = !activeAudioUrl && !activeYouTubeId;
+  const activeAudioUrl =
+    playbackSource === 'local'
+      ? localAudioUrl
+      : playbackSource === 'audio'
+        ? authorizedAudioUrl
+        : null;
+
+  const activeYouTubeId = playbackSource === 'youtube' ? surahYouTubeId : null;
+
+  const isDirectAudioMode = playbackSource === 'local' || playbackSource === 'audio';
+  const isYouTubeMode = playbackSource === 'youtube';
+  const isPreviewMode = playbackSource === 'preview';
 
   useEffect(() => {
     volumeRef.current = volume;
@@ -276,6 +336,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     isYouTubeModeRef.current = isYouTubeMode;
   }, [isYouTubeMode]);
+
+  useEffect(() => {
+    playbackSourceRef.current = playbackSource;
+  }, [playbackSource]);
 
   // Preload YouTube IFrame API script so the first play responds instantly
   useEffect(() => {
@@ -381,39 +445,95 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, [playbackRate]);
 
-  // Load real audio src whenever track or local file changes
+  // Helper to read exact live timestamp from whichever engine is active
+  const readLivePosition = useCallback((): number => {
+    const src = playbackSourceRef.current;
+    if (src === 'local' || src === 'audio') {
+      const el = audioRef.current;
+      if (el && Number.isFinite(el.currentTime)) return el.currentTime;
+    } else if (src === 'youtube') {
+      const yt = ytPlayerRef.current;
+      if (yt && ytReadyRef.current) {
+        try {
+          const t = yt.getCurrentTime();
+          if (Number.isFinite(t) && t >= 0) return t;
+        } catch {
+          // Fall back to ref
+        }
+      }
+    }
+    return currentTimeRef.current;
+  }, []);
+
+  const flushCurrentProgress = useCallback(() => {
+    const surah = currentSurahRef.current;
+    const dur = durationRef.current;
+    if (!surah || dur <= 0) return;
+    const pos = readLivePosition();
+    currentTimeRef.current = pos;
+    saveProgress(surah.number, pos, dur);
+  }, [readLivePosition, saveProgress]);
+
+  // Load real HTML5 audio src whenever track/source changes (and explicitly pause when inactive)
   useEffect(() => {
     const el = audioRef.current;
     if (!el) return;
     if (activeAudioUrl) {
       const needsLoad = el.getAttribute('src') !== activeAudioUrl;
+      const targetPos = Math.max(0, currentTimeRef.current);
       if (needsLoad) {
+        pendingAudioSeekRef.current = targetPos;
         el.src = activeAudioUrl;
         el.load();
+      } else if (Math.abs(el.currentTime - targetPos) > 1.5) {
+        try {
+          el.currentTime = targetPos;
+        } catch {
+          pendingAudioSeekRef.current = targetPos;
+        }
       }
-      el.currentTime = currentTimeRef.current;
-      el.playbackRate = playbackRate;
+      el.playbackRate = playbackRateRef.current;
+      el.volume = isMutedRef.current ? 0 : volumeRef.current;
       if (isPlayingRef.current) {
-        el.play().catch(() => {
-          setIsPlaying(false);
-        });
+        setIsBuffering(true);
+        el.play()
+          .then(() => {
+            setIsBuffering(false);
+          })
+          .catch(() => {
+            setIsBuffering(false);
+            setIsPlaying(false);
+          });
       }
     } else {
+      programmaticAudioPauseRef.current = true;
       el.pause();
-      el.removeAttribute('src');
+      if (el.getAttribute('src')) {
+        el.removeAttribute('src');
+        el.load();
+      }
+      window.setTimeout(() => {
+        setIsBuffering(false);
+        programmaticAudioPauseRef.current = false;
+      }, 0);
     }
-  }, [activeAudioUrl, playbackRate]);
+  }, [activeAudioUrl]);
 
-  // Play / Pause sync for real audio
+  // Play / Pause sync for HTML5 audio
   useEffect(() => {
     const el = audioRef.current;
     if (!el || !activeAudioUrl) return;
     if (isPlaying) {
       el.play().catch(() => {
+        setIsBuffering(false);
         setIsPlaying(false);
       });
     } else {
+      programmaticAudioPauseRef.current = true;
       el.pause();
+      window.setTimeout(() => {
+        programmaticAudioPauseRef.current = false;
+      }, 0);
     }
   }, [isPlaying, activeAudioUrl]);
 
@@ -442,12 +562,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (ytLoadedVideoIdRef.current !== activeYouTubeId) {
           ytLoadedVideoIdRef.current = activeYouTubeId;
           if (isPlayingRef.current) {
+            setIsBuffering(true);
             player.loadVideoById({ videoId: activeYouTubeId, startSeconds });
           } else {
             player.cueVideoById({ videoId: activeYouTubeId, startSeconds });
           }
-        } else if (isPlayingRef.current) {
-          player.playVideo();
+        } else {
+          // Returning to the same YouTube video (e.g., Audio -> Video switch): sync position cleanly
+          try {
+            const ytPos = player.getCurrentTime();
+            if (!Number.isFinite(ytPos) || Math.abs(ytPos - startSeconds) > 1.5) {
+              player.seekTo(startSeconds, true);
+            }
+          } catch {
+            player.seekTo(startSeconds, true);
+          }
+          if (isPlayingRef.current) {
+            player.playVideo();
+          }
         }
       } catch {
         // Ignore transient YT API error
@@ -505,11 +637,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               }
             },
             onStateChange: (event) => {
-              if (!isYouTubeModeRef.current) return;
+              if (playbackSourceRef.current !== 'youtube') return;
               const state = event.data;
               if (state === YT.PlayerState.ENDED) {
+                setIsBuffering(false);
                 handleEndedRef.current();
+              } else if (state === YT.PlayerState.BUFFERING) {
+                setIsBuffering(true);
               } else if (state === YT.PlayerState.PLAYING) {
+                setIsBuffering(false);
                 setIsPlaying(true);
                 try {
                   const dur = event.target.getDuration();
@@ -520,11 +656,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                   // Ignore
                 }
               } else if (state === YT.PlayerState.PAUSED) {
+                setIsBuffering(false);
+                flushCurrentProgress();
                 setIsPlaying(false);
               }
             },
             onError: () => {
-              showToast('YouTube video could not be played in embed mode — try another video URL.');
+              if (playbackSourceRef.current !== 'youtube') return;
+              setIsBuffering(false);
+              showToast('YouTube video could not be played in embed mode — try Next/Prev or attach a local audio file.');
               setIsPlaying(false);
             },
           },
@@ -538,7 +678,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return () => {
       cancelled = true;
     };
-  }, [activeYouTubeId, showToast]);
+  }, [activeYouTubeId, showToast, flushCurrentProgress]);
 
   // Play / Pause sync for YouTube player
   useEffect(() => {
@@ -611,16 +751,69 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return () => window.clearInterval(timer);
   }, [isPlaying, isPreviewMode, currentSurah, playbackRate, saveProgress]);
 
-  // Save progress on page unload
+  // Save progress reliably on mobile & desktop lifecycle events (pause, hide, pagehide, unload)
   useEffect(() => {
-    const onBeforeUnload = () => {
-      if (currentSurahRef.current && durationRef.current > 0) {
-        saveProgress(currentSurahRef.current.number, currentTimeRef.current, durationRef.current);
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        flushCurrentProgress();
       }
     };
+    const onPageHide = () => {
+      flushCurrentProgress();
+    };
+    const onBeforeUnload = () => {
+      flushCurrentProgress();
+    };
+
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('pagehide', onPageHide);
     window.addEventListener('beforeunload', onBeforeUnload);
-    return () => window.removeEventListener('beforeunload', onBeforeUnload);
-  }, [saveProgress]);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('pagehide', onPageHide);
+      window.removeEventListener('beforeunload', onBeforeUnload);
+    };
+  }, [flushCurrentProgress]);
+
+  // Sync Media Session metadata (lock-screen title, artist, album, artwork)
+  useEffect(() => {
+    updateMediaSessionMetadata(currentSurah);
+  }, [currentSurah]);
+
+  // Sync Media Session playbackState
+  useEffect(() => {
+    if (!currentSurah || !isPlayerVisible) {
+      updateMediaSessionPlaybackState('none');
+      return;
+    }
+    updateMediaSessionPlaybackState(isPlaying ? 'playing' : 'paused');
+  }, [currentSurah, isPlayerVisible, isPlaying]);
+
+  // Sync Media Session positionState (throttled ~1x/sec during playback)
+  useEffect(() => {
+    if (!currentSurah || !isPlayerVisible || duration <= 0) return;
+    const now = Date.now();
+    if (!isPlaying || now - lastMediaSessionPosUpdateRef.current >= 950) {
+      lastMediaSessionPosUpdateRef.current = now;
+      updateMediaSessionPositionState(currentTime, duration, playbackRate);
+    }
+  }, [currentSurah, isPlayerVisible, isPlaying, currentTime, duration, playbackRate]);
+
+  // Register Media Session lock-screen / notification / headset action handlers once
+  useEffect(() => {
+    registerMediaSessionHandlers({
+      onPlay: () => mediaHandlersRef.current.play(),
+      onPause: () => mediaHandlersRef.current.pause(),
+      onPreviousTrack: () => mediaHandlersRef.current.prev(),
+      onNextTrack: () => mediaHandlersRef.current.next(),
+      onSeekTo: (s) => mediaHandlersRef.current.seekTo(s),
+      onSeekBy: (d) => mediaHandlersRef.current.seekBy(d),
+      onStop: () => mediaHandlersRef.current.stop(),
+    });
+    return () => {
+      registerMediaSessionHandlers(null);
+    };
+  }, []);
 
   // Clean up object URLs on unmount
   useEffect(() => {
@@ -688,11 +881,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setIsPlayerVisible(true);
       setIsPlaying(true);
       if (options?.openVideo) {
+        const targetPos = currentSurahNumber === surahNumber ? readLivePosition() : startPos;
+        currentTimeRef.current = targetPos;
+        setCurrentTime(targetPos);
         setPlayerModeState('video');
       }
       saveProgress(surahNumber, startPos, target.durationSeconds);
     },
-    [currentSurahNumber, progressMap, saveProgress]
+    [currentSurahNumber, progressMap, saveProgress, readLivePosition]
   );
 
   const togglePlay = useCallback(() => {
@@ -727,6 +923,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
       if (currentSurahRef.current) {
         saveProgress(currentSurahRef.current.number, clamped, dur);
+        updateMediaSessionPositionState(clamped, dur, playbackRateRef.current);
+        lastMediaSessionPosUpdateRef.current = Date.now();
       }
     },
     [activeAudioUrl, saveProgress]
@@ -823,19 +1021,30 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setShuffle((prev) => !prev);
   }, []);
 
-  const setPlayerMode = useCallback((mode: PlayerMode) => {
-    setPlayerModeState(mode);
-  }, []);
+  const setPlayerMode = useCallback(
+    (nextMode: PlayerMode) => {
+      if (nextMode === playerMode) return;
+      // Snapshot exact live playback timestamp before switching Audio <-> Video engine
+      const livePos = readLivePosition();
+      currentTimeRef.current = livePos;
+      setCurrentTime(livePos);
+      if (currentSurahRef.current && durationRef.current > 0) {
+        saveProgress(currentSurahRef.current.number, livePos, durationRef.current);
+      }
+      setPlayerModeState(nextMode);
+    },
+    [playerMode, readLivePosition, saveProgress]
+  );
 
   const closePlayer = useCallback(() => {
-    if (currentSurahRef.current) {
-      saveProgress(currentSurahRef.current.number, currentTimeRef.current, durationRef.current);
-    }
+    flushCurrentProgress();
     setIsPlaying(false);
+    setIsBuffering(false);
     setPlayerModeState('audio');
     setIsMobilePlayerExpanded(false);
     setIsPlayerVisible(false);
-  }, [saveProgress]);
+    updateMediaSessionPlaybackState('none');
+  }, [flushCurrentProgress]);
 
   const playPlaylist = useCallback(
     (playlist: Playlist, startIndex = 0) => {
@@ -866,7 +1075,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         };
       });
       const surah = getSurahByNumber(surahNumber);
-      showToast(`Loaded "${file.name}" for Surah ${surah?.englishName ?? surahNumber}`);
+      setFailedAudioSurahs((prev) => {
+        if (!prev[surahNumber]) return prev;
+        const next = { ...prev };
+        delete next[surahNumber];
+        return next;
+      });
+      setPlayerModeState('audio');
+      showToast(`Loaded "${file.name}" for Surah ${surah?.englishName ?? surahNumber} (background audio ready)`);
       if (currentSurahNumber !== surahNumber) {
         playSurah(surahNumber, { startTime: 0 });
       } else {
@@ -1011,6 +1227,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     showToast('Listening history cleared');
   }, [showToast]);
 
+  // Wire Media Session action handlers to latest callbacks
+  useEffect(() => {
+    mediaHandlersRef.current = {
+      play: () => {
+        if (currentSurahNumber === null) {
+          playSurah(12);
+        } else {
+          setIsPlayerVisible(true);
+          setIsPlaying(true);
+        }
+      },
+      pause: () => pause(),
+      prev: () => playPrev(),
+      next: () => playNext(),
+      seekTo: (seconds: number) => seek(seconds),
+      seekBy: (delta: number) => seek(readLivePosition() + delta),
+      stop: () => closePlayer(),
+    };
+  }, [currentSurahNumber, playSurah, pause, playPrev, playNext, seek, readLivePosition, closePlayer]);
+
   // Global keyboard shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -1087,8 +1323,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     playerMode,
     isPlayerVisible,
     isMobilePlayerExpanded,
+    playbackSource,
+    isBuffering,
     isPreviewMode,
     isYouTubeMode,
+    isDirectAudioMode,
     activeYouTubeId,
     queue,
     localAudioMap,
@@ -1137,15 +1376,52 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   return (
     <AppContext.Provider value={value}>
-      {/* Single hidden HTML5 audio engine powering all real recordings */}
+      {/* Dedicated HTML5 Audio engine for authorized direct audio URLs & user-uploaded local files */}
       <audio
         ref={audioRef}
         preload="metadata"
+        playsInline
         onLoadedMetadata={(e) => {
-          const dur = e.currentTarget.duration;
+          const el = e.currentTarget;
+          if (!activeAudioUrl) return;
+          const dur = el.duration;
           if (Number.isFinite(dur) && dur > 0) {
             setDuration(dur);
           }
+          if (pendingAudioSeekRef.current !== null) {
+            const seekTo = Math.max(0, Math.min(pendingAudioSeekRef.current, dur || pendingAudioSeekRef.current));
+            pendingAudioSeekRef.current = null;
+            try {
+              el.currentTime = seekTo;
+            } catch {
+              // Browser will settle seek on canplay
+            }
+          }
+        }}
+        onWaiting={() => {
+          if (activeAudioUrl) setIsBuffering(true);
+        }}
+        onStalled={() => {
+          if (activeAudioUrl && isPlayingRef.current) setIsBuffering(true);
+        }}
+        onCanPlay={() => {
+          if (activeAudioUrl) setIsBuffering(false);
+        }}
+        onPlaying={() => {
+          if (!activeAudioUrl) return;
+          setIsBuffering(false);
+          setIsPlaying(true);
+        }}
+        onPlay={() => {
+          if (activeAudioUrl && !isPlayingRef.current) {
+            setIsPlaying(true);
+          }
+        }}
+        onPause={(e) => {
+          if (!activeAudioUrl || programmaticAudioPauseRef.current) return;
+          if (e.currentTarget.ended) return;
+          flushCurrentProgress();
+          setIsPlaying(false);
         }}
         onTimeUpdate={(e) => {
           if (!activeAudioUrl) return;
@@ -1162,10 +1438,34 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             saveProgress(currentSurahRef.current.number, time, dur);
           }
         }}
-        onEnded={() => handleEndedRef.current()}
+        onEnded={() => {
+          setIsBuffering(false);
+          handleEndedRef.current();
+        }}
         onError={() => {
-          if (activeAudioUrl) {
-            showToast('Unable to load audio source — switched to preview timer');
+          if (!activeAudioUrl || !currentSurahRef.current) return;
+          setIsBuffering(false);
+          const surahNum = currentSurahRef.current.number;
+          if (playbackSourceRef.current === 'local') {
+            const entry = localAudioMap[surahNum];
+            if (entry) URL.revokeObjectURL(entry.url);
+            setLocalAudioMap((prev) => {
+              const next = { ...prev };
+              delete next[surahNum];
+              return next;
+            });
+            showToast(
+              extractYouTubeVideoId(currentSurahRef.current.videoUrl)
+                ? 'Local audio file could not be played — falling back to YouTube.'
+                : 'Local audio file could not be played.'
+            );
+          } else if (playbackSourceRef.current === 'audio') {
+            setFailedAudioSurahs((prev) => ({ ...prev, [surahNum]: true }));
+            showToast(
+              extractYouTubeVideoId(currentSurahRef.current.videoUrl)
+                ? 'Direct audio unavailable — falling back to YouTube playback.'
+                : 'Direct audio unavailable — try another Surah or upload local audio.'
+            );
           }
         }}
       />

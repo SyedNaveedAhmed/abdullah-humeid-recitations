@@ -8,6 +8,8 @@ export type RepeatMode = 'off' | 'all' | 'one';
 
 export type PlayerMode = 'audio' | 'video';
 
+export type PlaybackSource = 'local' | 'audio' | 'youtube' | 'preview';
+
 export interface Surah {
   number: number;
   englishName: string;

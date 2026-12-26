@@ -24,6 +24,8 @@ export const VideoModeOverlay: React.FC = () => {
     isPlaying,
     currentTime,
     duration,
+    playbackSource,
+    isBuffering,
     isPreviewMode,
     isYouTubeMode,
     shuffle,
@@ -125,8 +127,21 @@ export const VideoModeOverlay: React.FC = () => {
         <div className="flex items-center gap-3">
           <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs border border-[#e5c887]/35 bg-[#0b1814]/65 backdrop-blur-md text-[#e5c887]">
             <EqualizerBars active={isPlaying} className="text-[#e5c887]" />
-            <span>Peaceful Video Mode</span>
+            <span>
+              {playbackSource === 'youtube'
+                ? 'YouTube Video Mode'
+                : playbackSource === 'local'
+                  ? 'Local Audio • Ambient Mode'
+                  : playbackSource === 'audio'
+                    ? 'Direct Audio • Ambient Mode'
+                    : 'Peaceful Video Mode'}
+            </span>
           </span>
+          {isBuffering && isPlaying && (
+            <span className="hidden sm:inline-flex text-[11px] text-[#e5c887]">
+              Buffering…
+            </span>
+          )}
           {isPreviewMode && (
             <span className="hidden sm:inline-flex text-[11px] text-[#b9c8c1]/85">
               Ambient visual preview

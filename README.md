@@ -29,8 +29,19 @@ Please remember the admin and Sheikh Abdullah Humeid in your duas.
 - TypeScript
 - Vite
 - Tailwind CSS v4
-- HTML5 / CSS3 / YouTube IFrame Player API
+- HTML5 `<audio>` + Media Session API + YouTube IFrame Player API
 - Custom inline SVG icons (zero extra runtime UI/icon/state libraries)
+
+## Mobile Background Audio & Limitations
+
+- **Audio engine priority**:
+  - **Audio Mode**: Local uploaded audio → authorized direct `audioUrl` → YouTube fallback → preview timer.
+  - **Video Mode**: YouTube `videoUrl` (with seamless timestamp handoff when switching between Audio and Video modes — strictly one active engine at a time).
+- **Media Session API**: Displays Surah title, Arabic name, artist (`Sheikh Abdullah Humeid`), artwork, playback position, and lock-screen / notification / headset controls on supported browsers (including Android Chrome) when using HTML5 Audio (`Local Audio` or authorized `Direct Audio`).
+- **Authorized direct audio**: No unlicensed or invented MP3 URLs are bundled. All 114 existing YouTube links remain intact. Once you have authorized HTTPS audio URLs, add them to `audioUrl` in `src/data/surahs.ts`.
+- **Android Chrome limitations**:
+  - **Minimized browser / locked screen**: Works reliably with HTML5 Audio (`Local Audio` / authorized `Direct Audio`). YouTube IFrame playback is typically paused by mobile browsers when backgrounded or locked.
+  - **Browser swiped away / forcibly closed**: Android terminates the browser process and stops **all** web playback (both HTML5 Audio and YouTube). Progress is saved on `pause`, `visibilitychange`, `pagehide`, and periodically during playback so you can resume quickly when reopening.
 
 ## Local Development
 
