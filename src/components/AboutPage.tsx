@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { CheckIcon, MailIcon, MosqueEmblemIcon, PlayIcon } from './Icons';
 
-const CREATOR_EMAIL = 'syednaveedahmed970@gmail.com';
+const CONTACT_EMAIL = 'abdullahhumeidrecitations@gmail.com';
 
 export const AboutPage: React.FC = () => {
   const { navigate, playSurah, showToast } = useApp();
@@ -10,12 +10,12 @@ export const AboutPage: React.FC = () => {
 
   const handleCopyEmail = async () => {
     try {
-      await navigator.clipboard.writeText(CREATOR_EMAIL);
+      await navigator.clipboard.writeText(CONTACT_EMAIL);
       setCopied(true);
       showToast('Email copied to clipboard');
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
-      showToast(CREATOR_EMAIL);
+      showToast(CONTACT_EMAIL);
     }
   };
 
@@ -46,16 +46,20 @@ export const AboutPage: React.FC = () => {
         <div className="relative z-10 max-w-2xl space-y-5">
           <div className="inline-flex items-center gap-2.5 text-[#e5c887]">
             <MosqueEmblemIcon className="w-6 h-6" />
-            <span className="text-xs uppercase tracking-[0.22em] font-medium">About This Sanctuary</span>
+            <span className="text-xs uppercase tracking-[0.22em] font-medium">About This Project</span>
           </div>
           <h1 className="font-display text-4xl sm:text-5xl font-semibold leading-tight text-hero-gold">
-            Created for Peace, Remembrance &amp; Good Deeds
+            A Peaceful Sanctuary for Quran Recitations
           </h1>
           <p className="text-sm sm:text-base leading-relaxed text-[#d4ddd8]/90">
-            This website is lovingly crafted to help people listen to the serene Quran recitations
-            of <strong className="text-[#f3dfb0] font-semibold">Sheikh Abdullah Humeid</strong> in
-            a calm, distraction-free environment — and to seek ongoing good deeds (<em>Sadaqah Jariyah</em>)
-            by making the words of Allah easy and peaceful to reach.
+            This is an independent, unofficial project put together by an individual to help people
+            discover and listen to the serene Quran recitations of{' '}
+            <strong className="text-[#f3dfb0] font-semibold">Sheikh Abdullah Humeid</strong> in a
+            calm, distraction-free space. Sheikh Abdullah Humeid is not affiliated with or aware of
+            this website.
+          </p>
+          <p className="text-sm leading-relaxed text-[#e5c887]/90">
+            Please remember the admin and Sheikh Abdullah Humeid in your duas.
           </p>
           <div className="pt-2 flex flex-wrap gap-3">
             <button
@@ -91,7 +95,7 @@ export const AboutPage: React.FC = () => {
             Pure Intention
           </h2>
           <p className="text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-            Built without clutter, ads, or noise. Just deep emerald tones, warm gold accents,
+            Designed without clutter, ads, or noise — just deep emerald tones, warm gold accents,
             legible Arabic calligraphy, and smooth controls so your focus remains wholly on the
             recitation of the Noble Quran.
           </p>
@@ -102,13 +106,13 @@ export const AboutPage: React.FC = () => {
             سُكُونٌ وَطُمَأْنِينَة
           </p>
           <h2 className="font-display text-2xl font-semibold" style={{ color: 'var(--text-primary)' }}>
-            Frontend Ready for Audio
+            Complete 114-Surah &amp; 30-Juz Library
           </h2>
           <p className="text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-            This initial release is frontend-only. All playback controls, playlists, favourites,
-            video ambiance mode, and resume progress work smoothly right in your browser. You can
-            attach real MP3 files for any Surah from the Surahs list view or link hosted URLs
-            inside <code className="px-1.5 py-0.5 rounded bg-black/20 text-xs">src/data/surahs.ts</code>.
+            Stream all 114 Surahs (110 full recordings and 4 clearly marked partial recordings:
+            Al-An&apos;am 1–36, Al-A&apos;raf 1–155, Al-Anfal 1–58, and At-Tawbah 1–74) with both
+            Audio and Video modes, Juz sequential queues, playlists, and automatic resume progress
+            saved locally in your browser.
           </p>
         </div>
       </section>
@@ -155,21 +159,20 @@ export const AboutPage: React.FC = () => {
         <div className="lg:col-span-5 surface-card rounded-3xl p-7 flex flex-col justify-between space-y-5">
           <div className="space-y-3">
             <p className="text-xs uppercase tracking-[0.2em] font-medium" style={{ color: 'var(--gold)' }}>
-              Creator &amp; Contact
+              Feedback &amp; Contact
             </p>
-            <h2 className="font-display text-3xl font-semibold" style={{ color: 'var(--text-primary)' }}>
-              Syed Naveed Ahmed
+            <h2 className="font-display text-2xl sm:text-3xl font-semibold" style={{ color: 'var(--text-primary)' }}>
+              Have a suggestion or found an issue?
             </h2>
             <p className="text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-              If you have suggestions, recitations to add, feedback, or any queries, feel free to
-              reach out anytime. May Allah accept this humble effort and reward everyone who listens
-              and shares.
+              We welcome feedback to improve this listening experience. May Allah accept this
+              humble effort and keep the admin and Sheikh Abdullah Humeid under His mercy.
             </p>
           </div>
 
           <div className="space-y-2.5">
             <a
-              href={`mailto:${CREATOR_EMAIL}`}
+              href={`mailto:${CONTACT_EMAIL}`}
               className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl text-sm font-medium border"
               style={{
                 backgroundColor: 'var(--emerald)',
@@ -177,8 +180,8 @@ export const AboutPage: React.FC = () => {
                 color: '#f5f1e8',
               }}
             >
-              <MailIcon className="w-4 h-4 text-[#e5c887]" />
-              <span className="truncate">{CREATOR_EMAIL}</span>
+              <MailIcon className="w-4 h-4 text-[#e5c887] shrink-0" />
+              <span className="truncate">{CONTACT_EMAIL}</span>
             </a>
             <button
               type="button"

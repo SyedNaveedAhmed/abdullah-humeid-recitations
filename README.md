@@ -1,8 +1,12 @@
-# Abdullah Humeid — Quran Recitations
+# Abdullah Humeid Quran Recitations
 
-A serene, distraction-free web application for listening to the Quran recitations of **Sheikh Abdullah Humeid**, featuring all **114 Surahs** (`6,236 Ayat`, `25.08 hours`), all **30 Juz**, Arabic and English names, Audio & Video modes, playlists, favourites, and automatic resume progress.
+A peaceful place to listen to the beautiful Quran recitations of **Sheikh Abdullah Humeid**, featuring all **114 Surahs** (`6,236 Ayat`, `25.08 hours`), all **30 Juz**, Arabic and English names, Audio & Video modes, playlists, favourites, and automatic resume progress.
 
-Created to help people listen to Quran recitations peacefully and to gain good deeds (*Sadaqah Jariyah*).
+An independent, unofficial project put together by an individual to make Quran recitations easier to discover and listen to. This website is not affiliated with, endorsed by, or known to Sheikh Abdullah Humeid.
+
+Please remember the admin and Sheikh Abdullah Humeid in your duas.
+
+*جزاكم الله خيراً*
 
 ## Features
 
@@ -43,7 +47,9 @@ npm run build
 npm run preview
 ```
 
-## Deployment (Vercel)
+## Live Deployment
+
+Hosted on Vercel: **https://abdullah-humeid-recitations.vercel.app/**
 
 Configured via [`vercel.json`](./vercel.json):
 - **Framework**: Vite
@@ -51,7 +57,7 @@ Configured via [`vercel.json`](./vercel.json):
 - **Build Command**: `npm run build`
 - **Output Directory**: `dist`
 
-## Credits & Contact
+## Feedback & Contact
 
-- **Created by**: Syed Naveed Ahmed
-- **Contact**: [syednaveedahmed970@gmail.com](mailto:syednaveedahmed970@gmail.com)
+Have a suggestion or found an issue? We welcome feedback to improve this listening experience:
+- **Email**: [abdullahhumeidrecitations@gmail.com](mailto:abdullahhumeidrecitations@gmail.com)
