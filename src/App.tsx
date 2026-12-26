@@ -1,4 +1,5 @@
 import React from 'react';
+import { Analytics } from '@vercel/analytics/react';
 import { AboutPage } from './components/AboutPage';
 import { BottomPlayer } from './components/BottomPlayer';
 import { FavouritesPage } from './components/FavouritesPage';
@@ -16,11 +17,21 @@ import { SurahsPage } from './components/SurahsPage';
 import { VideoModeOverlay } from './components/VideoModeOverlay';
 import { AppProvider, useApp } from './context/AppContext';
 
+const PAGE_PATHS: Record<string, string> = {
+  home: '/',
+  surahs: '/surahs',
+  juz: '/juz',
+  favourites: '/favourites',
+  about: '/about',
+};
+
 const AppShell: React.FC = () => {
   const { activePage } = useApp();
+  const currentPath = PAGE_PATHS[activePage] ?? '/';
 
   return (
     <div className="min-h-screen flex flex-col">
+      <Analytics route={currentPath} path={currentPath} />
       <Navbar />
 
       <div className="flex-1">

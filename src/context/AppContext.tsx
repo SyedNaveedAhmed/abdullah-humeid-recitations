@@ -158,8 +158,27 @@ const AppContext = createContext<AppContextValue | undefined>(undefined);
 
 const DEFAULT_QUEUE = FEATURED_SURAHS.map((s) => s.number);
 
+const PAGE_TO_PATH: Record<NavPage, string> = {
+  home: '/',
+  surahs: '/surahs',
+  juz: '/juz',
+  favourites: '/favourites',
+  about: '/about',
+};
+
+function getPageFromPathname(pathname: string): NavPage {
+  const clean = pathname.replace(/\/+$/, '') || '/';
+  if (clean === '/surahs') return 'surahs';
+  if (clean === '/juz') return 'juz';
+  if (clean === '/favourites') return 'favourites';
+  if (clean === '/about') return 'about';
+  return 'home';
+}
+
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [activePage, setActivePage] = useState<NavPage>('home');
+  const [activePage, setActivePage] = useState<NavPage>(() =>
+    typeof window !== 'undefined' ? getPageFromPathname(window.location.pathname) : 'home'
+  );
   const [theme, setTheme] = useState<ThemeMode>(() =>
     readStorage<ThemeMode>(STORAGE_KEYS.theme, 'dark')
   );
@@ -823,8 +842,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Keep activePage in sync with browser Back / Forward buttons
+  useEffect(() => {
+    const onPopState = () => {
+      setActivePage(getPageFromPathname(window.location.pathname));
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
   const navigate = useCallback((page: NavPage) => {
     setActivePage(page);
+    const nextPath = PAGE_TO_PATH[page];
+    if (window.location.pathname !== nextPath) {
+      window.history.pushState({ page }, '', nextPath);
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
