@@ -93,6 +93,10 @@ export const HomePage: React.FC = () => {
         <img
           src="/images/hero-mosque.jpg"
           alt="Serene grand mosque illuminated at twilight beside a reflective courtyard pool"
+          width={1344}
+          height={756}
+          fetchPriority="high"
+          decoding="async"
           className="absolute inset-0 w-full h-full object-cover object-[72%_center] animate-ambient-drift"
         />
 
@@ -139,12 +143,17 @@ export const HomePage: React.FC = () => {
             </span>
           </h1>
 
-          <blockquote className="relative pl-5 sm:pl-6 border-l-2 border-[#c9a45c]/70 mb-8 sm:mb-10">
+          <blockquote className="relative pl-5 sm:pl-6 border-l-2 border-[#c9a45c]/70 mb-5">
             <p className="font-display italic text-xl sm:text-[26px] leading-[1.45] text-[#f2eee6]/95">
               &ldquo;A voice that touches the heart ...
               <br className="hidden sm:inline" /> A recitation that brings peace ...&rdquo;
             </p>
           </blockquote>
+
+          <p className="text-sm sm:text-[15px] leading-relaxed text-[#c9d7d0]/90 max-w-xl mb-7 sm:mb-9">
+            Explore all 114 Surahs and 30 Juz of the Quran recited by Sheikh Abdullah Humeid, with
+            Arabic and English names, quick search, favourites, and seamless audio and video modes.
+          </p>
 
           <div className="flex flex-wrap items-center gap-3.5 sm:gap-4">
             <button
@@ -161,14 +170,18 @@ export const HomePage: React.FC = () => {
               <span>{hasResume ? 'Continue Listening' : 'Start Listening'}</span>
             </button>
 
-            <button
-              type="button"
-              onClick={() => navigate('surahs')}
+            <a
+              href="/surahs"
+              onClick={(e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                e.preventDefault();
+                navigate('surahs');
+              }}
               className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full text-sm sm:text-[15px] font-medium border border-[#e5c887]/45 bg-[#0b1814]/55 text-[#f4efe5] backdrop-blur-md cursor-pointer hover:bg-[#10382d]/75 hover:border-[#e5c887] hover:-translate-y-0.5"
             >
               <BookOpenIcon className="w-4 h-4 text-[#e5c887]" />
               <span>Browse All Surahs</span>
-            </button>
+            </a>
           </div>
         </div>
 
@@ -485,18 +498,24 @@ export const HomePage: React.FC = () => {
           </div>
 
           <div className="relative z-10 mt-5 pt-4 border-t flex flex-wrap items-center justify-between gap-3" style={{ borderColor: 'var(--border-hairline)' }}>
-            <button
-              type="button"
-              onClick={() => navigate('juz')}
+            <a
+              href="/juz"
+              onClick={(e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                e.preventDefault();
+                navigate('juz');
+              }}
               className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium cursor-pointer hover:opacity-80"
               style={{ color: 'var(--text-secondary)' }}
             >
               <BookOpenIcon className="w-4 h-4 text-[#c9a45c]" />
               <span>Browse by Juz (1–30)</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
+            </a>
+            <a
+              href="/surahs"
+              onClick={(e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                e.preventDefault();
                 setLibrarySearchQuery(quickSearch);
                 navigate('surahs');
               }}
@@ -505,7 +524,7 @@ export const HomePage: React.FC = () => {
             >
               <span>View Full Library</span>
               <ChevronRightIcon className="w-4 h-4" />
-            </button>
+            </a>
           </div>
         </div>
 
@@ -521,6 +540,10 @@ export const HomePage: React.FC = () => {
           <img
             src="/images/peace-mosque.jpg"
             alt="Carved emerald stone mosque interior with warm golden twilight rays"
+            width={1248}
+            height={832}
+            loading="lazy"
+            decoding="async"
             className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-1000 hover:scale-105"
           />
           <div

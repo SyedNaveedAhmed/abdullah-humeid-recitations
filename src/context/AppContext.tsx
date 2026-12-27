@@ -8,6 +8,7 @@ import React, {
   useState,
 } from 'react';
 import { DEFAULT_PLAYLISTS } from '../data/defaultPlaylists';
+import { applyPageSeo } from '../data/seo';
 import { FEATURED_SURAHS, SURAHS, getSurahByNumber } from '../data/surahs';
 import type {
   ListeningProgress,
@@ -850,6 +851,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
+
+  // Sync document <title>, description, canonical, robots, and OG tags per route
+  useEffect(() => {
+    applyPageSeo(activePage);
+  }, [activePage]);
 
   const navigate = useCallback((page: NavPage) => {
     setActivePage(page);

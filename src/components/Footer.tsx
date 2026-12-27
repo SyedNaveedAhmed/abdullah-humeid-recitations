@@ -77,16 +77,28 @@ export const Footer: React.FC = () => {
               Explore
             </h3>
             <ul className="space-y-2 text-sm">
-              {(['home', 'surahs', 'juz', 'favourites', 'about'] as const).map((page) => (
-                <li key={page}>
-                  <button
-                    type="button"
-                    onClick={() => navigate(page)}
-                    className="capitalize cursor-pointer hover:opacity-80"
+              {(
+                [
+                  { id: 'home', label: 'Home', href: '/' },
+                  { id: 'surahs', label: 'All 114 Surahs', href: '/surahs' },
+                  { id: 'juz', label: 'Browse by Juz', href: '/juz' },
+                  { id: 'favourites', label: 'Favourites & Playlists', href: '/favourites' },
+                  { id: 'about', label: 'About', href: '/about' },
+                ] as const
+              ).map((item) => (
+                <li key={item.id}>
+                  <a
+                    href={item.href}
+                    onClick={(e) => {
+                      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                      e.preventDefault();
+                      navigate(item.id);
+                    }}
+                    className="cursor-pointer hover:opacity-80"
                     style={{ color: 'var(--text-secondary)' }}
                   >
-                    {page}
-                  </button>
+                    {item.label}
+                  </a>
                 </li>
               ))}
             </ul>

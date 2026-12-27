@@ -33,6 +33,10 @@ export const AboutPage: React.FC = () => {
         <img
           src="/images/peace-mosque.jpg"
           alt="Peaceful mosque arches illuminated with twilight light"
+          width={1248}
+          height={832}
+          loading="lazy"
+          decoding="async"
           className="absolute inset-0 w-full h-full object-cover opacity-35"
         />
         <div

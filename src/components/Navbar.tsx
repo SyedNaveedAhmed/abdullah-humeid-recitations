@@ -10,19 +10,24 @@ import {
   SunIcon,
 } from './Icons';
 
-const NAV_ITEMS: { id: NavPage; label: string }[] = [
-  { id: 'home', label: 'Home' },
-  { id: 'surahs', label: 'Surahs' },
-  { id: 'juz', label: 'Juz' },
-  { id: 'favourites', label: 'Favourites' },
-  { id: 'about', label: 'About' },
+const NAV_ITEMS: { id: NavPage; label: string; href: string }[] = [
+  { id: 'home', label: 'Home', href: '/' },
+  { id: 'surahs', label: 'Surahs', href: '/surahs' },
+  { id: 'juz', label: 'Juz', href: '/juz' },
+  { id: 'favourites', label: 'Favourites', href: '/favourites' },
+  { id: 'about', label: 'About', href: '/about' },
 ];
 
 export const Navbar: React.FC = () => {
   const { activePage, navigate, theme, toggleTheme, setQuickPickerOpen, favourites } = useApp();
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const handleNavClick = (page: NavPage) => {
+  const handleNavClick = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    page: NavPage
+  ) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
     navigate(page);
     setMobileOpen(false);
   };
@@ -37,11 +42,11 @@ export const Navbar: React.FC = () => {
     >
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 h-[74px] flex items-center justify-between gap-4">
         {/* Atmost Left: Brand Name */}
-        <button
-          type="button"
-          onClick={() => handleNavClick('home')}
+        <a
+          href="/"
+          onClick={(e) => handleNavClick(e, 'home')}
           className="flex items-center gap-3 group shrink-0 cursor-pointer focus:outline-none"
-          aria-label="Abdullah Humeid Home"
+          aria-label="Abdullah Humeid Quran Recitations Home"
         >
           <span
             className="w-10 h-10 rounded-xl flex items-center justify-center border transition-transform duration-300 group-hover:scale-105"
@@ -61,7 +66,7 @@ export const Navbar: React.FC = () => {
               Abdullah Humeid
             </span>
           </span>
-        </button>
+        </a>
 
         {/* Middle: Navigation Links */}
         <nav
@@ -75,10 +80,11 @@ export const Navbar: React.FC = () => {
           {NAV_ITEMS.map((item) => {
             const active = activePage === item.id;
             return (
-              <button
+              <a
                 key={item.id}
-                type="button"
-                onClick={() => handleNavClick(item.id)}
+                href={item.href}
+                onClick={(e) => handleNavClick(e, item.id)}
+                aria-current={active ? 'page' : undefined}
                 className="relative px-5 py-2 rounded-full text-sm font-medium cursor-pointer flex items-center gap-1.5"
                 style={{
                   backgroundColor: active ? 'var(--emerald)' : 'transparent',
@@ -98,7 +104,7 @@ export const Navbar: React.FC = () => {
                     {favourites.length}
                   </span>
                 )}
-              </button>
+              </a>
             );
           })}
         </nav>
@@ -164,10 +170,11 @@ export const Navbar: React.FC = () => {
           {NAV_ITEMS.map((item) => {
             const active = activePage === item.id;
             return (
-              <button
+              <a
                 key={item.id}
-                type="button"
-                onClick={() => handleNavClick(item.id)}
+                href={item.href}
+                onClick={(e) => handleNavClick(e, item.id)}
+                aria-current={active ? 'page' : undefined}
                 className="w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium cursor-pointer"
                 style={{
                   backgroundColor: active ? 'var(--emerald)' : 'transparent',
@@ -186,7 +193,7 @@ export const Navbar: React.FC = () => {
                     {favourites.length}
                   </span>
                 )}
-              </button>
+              </a>
             );
           })}
 
